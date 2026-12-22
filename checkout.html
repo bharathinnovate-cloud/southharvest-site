@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Checkout | South Harvest</title>
+<meta name="claude:search" content="Check out your South Harvest order. Part of the South Harvest online shop by Bharath Innovate.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Check out your South Harvest order.">
+<meta name="theme-color" content="#1F4227">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="co-page">
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="index.html" aria-label="South Harvest home"><img src="logo.webp" alt="South Harvest" width="74" height="48"></a>
+    <span class="crumb">Secure checkout</span>
+    <a class="back" href="index.html#products">← Back to shop</a>
+  </div>
+</header>
+<main>
+<div class="wrap">
+  <div id="emptyState" class="empty" hidden>
+    <h1>Your cart is empty</h1>
+    <p>Add a few South Harvest products to your cart, then come back here to check out.</p>
+    <a class="btn btn-primary" href="index.html#products">Browse products</a>
+  </div>
+
+  <div id="checkout" class="co" hidden>
+    <div>
+      <h1>Checkout</h1>
+      <p class="sub">We deliver across Kerala. Fields marked with an asterisk are required.</p>
+
+      <form id="coForm" novalidate>
+        <section class="panel">
+          <h2><span class="n">1</span>Contact details</h2>
+          <div class="fields">
+            <div class="f full"><label for="name">Full name *</label><input id="name" name="name" autocomplete="name" required maxlength="80"><span class="err"></span></div>
+            <div class="f"><label for="phone">Mobile number *</label><input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" required pattern="[6-9][0-9]{9}" maxlength="16" placeholder="10-digit mobile"><span class="err"></span></div>
+            <div class="f"><label for="email">Email <span>(optional)</span></label><input id="email" name="email" type="email" autocomplete="email" maxlength="120"><span class="err"></span></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2><span class="n">2</span>Delivery address</h2>
+          <div class="fields">
+            <div class="f full"><label for="addr1">House name / number, building *</label><input id="addr1" name="addr1" autocomplete="address-line1" required maxlength="120"><span class="err"></span></div>
+            <div class="f full"><label for="addr2">Street, area or post office *</label><input id="addr2" name="addr2" autocomplete="address-line2" required maxlength="120"><span class="err"></span></div>
+            <div class="f"><label for="city">Town / city *</label><input id="city" name="city" autocomplete="address-level2" required maxlength="60"><span class="err"></span></div>
+            <div class="f"><label for="district">District *</label>
+              <select id="district" name="district" required>
+                <option value="">Select district</option>
+                <option>Wayanad</option><option>Kozhikode</option><option>Kannur</option><option>Kasaragod</option><option>Malappuram</option><option>Palakkad</option><option>Thrissur</option><option>Ernakulam</option><option>Idukki</option><option>Kottayam</option><option>Alappuzha</option><option>Pathanamthitta</option><option>Kollam</option><option>Thiruvananthapuram</option>
+              </select><span class="err"></span></div>
+            <div class="f"><label for="pincode">Pincode *</label><input id="pincode" name="pincode" inputmode="numeric" autocomplete="postal-code" required pattern="6[7-9][0-9]{4}" maxlength="6" placeholder="6 digits"><span class="err"></span></div>
+            <div class="f"><label for="state">State</label><input id="state" name="state" value="Kerala" readonly></div>
+            <div class="f full"><label for="landmark">Landmark <span>(optional)</span></label><input id="landmark" name="landmark" maxlength="100"></div>
+            <div class="f full"><label for="note">Note for us <span>(optional)</span></label><textarea id="note" name="note" maxlength="300"></textarea></div>
+          </div>
+        </section>
+      </form>
+
+      <section id="donePanel" class="panel done" hidden aria-live="polite">
+        <h2>Almost done</h2>
+        <p>Your order ID is <span class="oid" id="oid"></span></p>
+        <p>Online payment through PhonePe is being switched on. Until then, send this order to us on WhatsApp. We will confirm it and share a secure payment link.</p>
+        <p><a class="btn btn-wa" id="waLink" href="#" target="_blank" rel="noopener">Send order on WhatsApp</a></p>
+        <p style="font-size:.86rem;color:var(--muted)">Or call us on +91 80752 55088 with your order ID.</p>
+      </section>
+    </div>
+
+    <aside class="panel sum" aria-label="Order summary">
+      <h2 style="justify-content:space-between">Order summary <a class="edit" href="index.html#cart">Edit cart</a></h2>
+      <div id="lines"></div>
+      <div class="totals">
+        <div><span>Subtotal</span><span id="tSub"></span></div>
+        <div><span>Delivery</span><span id="tDel"></span></div>
+        <div class="grand"><span>Total</span><span id="tTot"></span></div>
+      </div>
+      <p class="free" id="freeNote"></p>
+      <label class="agree"><input type="checkbox" id="agree" form="coForm"><span>I agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions</a>, <a href="refund-policy.html" target="_blank">Refund &amp; Cancellation Policy</a> and <a href="shipping-policy.html" target="_blank">Shipping &amp; Delivery Policy</a>.</span></label>
+      <p class="formerr" id="formErr" hidden></p>
+      <button class="btn btn-primary pay" id="payBtn" type="submit" form="coForm">Pay securely with PhonePe</button>
+      <div class="methods" aria-label="Accepted payment methods"><span>UPI</span><span>Debit card</span><span>Credit card</span><span>Net banking</span></div>
+      <p class="secure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Payments are processed securely by PhonePe. We never see your card or UPI details.</p>
+    </aside>
+  </div>
+</div>
+</main>
+<footer>
+  <div class="wrap">
+    <nav class="legal" aria-label="Policies">
+      <a href="privacy-policy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a><a href="refund-policy.html">Refund &amp; Cancellation</a><a href="shipping-policy.html">Shipping &amp; Delivery</a><a href="contact.html">Contact us</a>
+    </nav>
+    <p>© 2026 South Harvest™ · A brand of Bharath Innovate · 373/A Pariyaram, Kalpetta, Wayanad, Kerala 673122 · +91 80752 55088 · info@southharvest.in</p>
+  </div>
+</footer>
+<script src="shop.js"></script>
+<script>
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var placed = false;
+
+  function render(){
+    if (placed) return;
+    var ls = SH.lines();
+    $('#emptyState').hidden = !!ls.length;
+    $('#checkout').hidden = !ls.length;
+    if (!ls.length) return;
+    $('#lines').innerHTML = ls.map(function(l){
+      return '<div class="line" style="--c:' + l.color + '"><i></i><div><b>' + esc(l.name) + '</b><small>' + esc(l.size) + ' × ' + l.qty + ' · ' + SH.rupees(l.price) + ' each</small></div><span class="amt">' + SH.rupees(l.total) + '</span></div>';
+    }).join('');
+    var sub = SH.subtotal(), del = SH.delivery(sub);
+    $('#tSub').textContent = SH.rupees(sub);
+    $('#tDel').textContent = del ? SH.rupees(del) : 'Free';
+    $('#tTot').textContent = SH.rupees(sub + del);
+    var left = SH.FREE_DELIVERY_ABOVE - sub;
+    $('#freeNote').textContent = left > 0 ? 'Add ' + SH.rupees(left) + ' more for free delivery.' : 'Free delivery applied.';
+    $('#payBtn').textContent = 'Pay ' + SH.rupees(sub + del) + ' securely with PhonePe';
+  }
+
+  var msgs = {
+    name: 'Enter your full name.',
+    phone: 'Enter a valid 10-digit mobile number.',
+    email: 'Enter a valid email address, or leave it blank.',
+    addr1: 'Enter your house name or number.',
+    addr2: 'Enter your street, area or post office.',
+    city: 'Enter your town or city.',
+    district: 'Select your district.',
+    pincode: 'Enter a valid 6-digit Kerala pincode.'
+  };
+  function check(el){
+    if (!msgs[el.id]) return true;
+    el.value = el.tagName === 'SELECT' ? el.value : el.value.replace(/^\s+/, '');
+    var ok = el.checkValidity() && (!el.required || el.value.trim() !== '');
+    var f = el.closest('.f'); f.classList.toggle('bad', !ok);
+    f.querySelector('.err').textContent = ok ? '' : msgs[el.id];
+    return ok;
+  }
+  document.querySelectorAll('#coForm input, #coForm select').forEach(function(el){
+    el.addEventListener('blur', function(){ if (el.value) check(el); });
+    el.addEventListener('input', function(){ if (el.closest('.f') && el.closest('.f').classList.contains('bad')) check(el); });
+    el.addEventListener('change', function(){ if (el.closest('.f') && el.closest('.f').classList.contains('bad')) check(el); });
+  });
+  $('#agree').addEventListener('change', function(){ if (this.checked) $('#formErr').hidden = true; });
+  $('#pincode').addEventListener('input', function(e){ e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+  $('#phone').addEventListener('input', function(e){
+    var d = e.target.value.replace(/\D/g, '');
+    if (d.length > 10 && /^(91|0)/.test(d)) d = d.replace(/^(91|0)/, '');
+    e.target.value = d.slice(0, 10);
+  });
+
+  function orderId(){
+    var d = new Date(), p = function(n){ return String(n).padStart(2, '0'); };
+    var r = Math.random().toString(36).slice(2, 6).toUpperCase();
+    return 'SH' + String(d.getFullYear()).slice(2) + p(d.getMonth() + 1) + p(d.getDate()) + '-' + r;
+  }
+
+  $('#coForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var bad = null;
+    document.querySelectorAll('#coForm input, #coForm select').forEach(function(el){ if (!check(el) && !bad) bad = el; });
+    var err = $('#formErr');
+    if (bad){ err.textContent = 'Please fix the highlighted fields.'; err.hidden = false; bad.focus(); return; }
+    if (!$('#agree').checked){ err.textContent = 'Please accept the terms and policies to continue.'; err.hidden = false; $('#agree').focus(); return; }
+    err.hidden = true;
+
+    var v = function(id){ return $('#' + id).value.trim(); };
+    var ls = SH.lines(), sub = SH.subtotal(), del = SH.delivery(sub), id = orderId();
+    var customer = { name: v('name'), phone: v('phone'), email: v('email'), addr1: v('addr1'), addr2: v('addr2'), city: v('city'), district: v('district'), pincode: v('pincode'), state: 'Kerala', landmark: v('landmark'), note: v('note') };
+
+    if (SH.PAY_ENDPOINT){
+      var btn = $('#payBtn'); btn.disabled = true; btn.textContent = 'Connecting to PhonePe…';
+      fetch(SH.PAY_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: id, items: ls.map(function(l){ return { id: l.id, size: l.size, qty: l.qty }; }), customer: customer }) })
+        .then(function(r){ return r.json(); })
+        .then(function(d){ if (d && d.redirectUrl) location.href = d.redirectUrl; else throw new Error(d && d.error || 'No payment link'); })
+        .catch(function(){ btn.disabled = false; render(); err.textContent = 'We could not connect to PhonePe. Please try again, or order on WhatsApp.'; err.hidden = false; });
+      return;
+    }
+
+    var text = 'New order ' + id + '\n\n' + ls.map(function(l){ return '• ' + l.name + ' ' + l.size + ' × ' + l.qty + ' = ' + SH.rupees(l.total); }).join('\n') +
+      '\n\nSubtotal: ' + SH.rupees(sub) + '\nDelivery: ' + (del ? SH.rupees(del) : 'Free') + '\nTotal: ' + SH.rupees(sub + del) +
+      '\n\nName: ' + customer.name + '\nMobile: ' + customer.phone + (customer.email ? '\nEmail: ' + customer.email : '') +
+      '\nAddress: ' + [customer.addr1, customer.addr2, customer.city, customer.district, 'Kerala ' + customer.pincode].join(', ') +
+      (customer.landmark ? '\nLandmark: ' + customer.landmark : '') + (customer.note ? '\nNote: ' + customer.note : '');
+    $('#waLink').href = 'https://wa.me/' + SH.WHATSAPP + '?text=' + encodeURIComponent(text);
+    $('#oid').textContent = id;
+    placed = true;
+    $('#coForm').hidden = true;
+    $('#donePanel').hidden = false;
+    $('#payBtn').disabled = true;
+    $('#agree').disabled = true;
+    $('#donePanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('#waLink').addEventListener('click', function(){ setTimeout(SH.clear, 400); }, { once: true });
+  });
+
+  document.addEventListener('sh:cart', render);
+  render();
+})();
+</script>
+</body>
+</html>
