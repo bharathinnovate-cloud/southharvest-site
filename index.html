@@ -659,6 +659,11 @@ footer .legal a:hover{color:#fff;text-decoration:underline}
   // Buy rows on product cards
   document.querySelectorAll('.buy[data-id]').forEach(function(el){
     var p = SH.product(el.dataset.id); if (!p) return;
+    if (!p.sizes.length){
+      el.innerHTML = '<div class="price"><span class="amt" style="font-size:1.15rem">Coming soon online</span><small>Order on WhatsApp for now</small></div>' +
+        '<a class="add" href="https://wa.me/' + SH.WHATSAPP + '?text=' + encodeURIComponent('Hi, I would like to order South Harvest ' + p.name + '.') + '" target="_blank" rel="noopener" style="text-decoration:none">Ask on WhatsApp</a>';
+      return;
+    }
     var sel = p.sizes.length > 1
       ? '<select aria-label="Pack size for ' + esc(p.name) + '">' + p.sizes.map(function(s){ return '<option value="' + esc(s[0]) + '">' + esc(s[0]) + '</option>'; }).join('') + '</select>'
       : '<span class="size">' + esc(p.sizes[0][0]) + '</span>';

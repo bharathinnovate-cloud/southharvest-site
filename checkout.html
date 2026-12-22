@@ -8,6 +8,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Check out your South Harvest order.">
 <meta name="theme-color" content="#1F4227">
+<meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -66,13 +67,6 @@
         </section>
       </form>
 
-      <section id="donePanel" class="panel done" hidden aria-live="polite">
-        <h2>Almost done</h2>
-        <p>Your order ID is <span class="oid" id="oid"></span></p>
-        <p>Online payment through PhonePe is being switched on. Until then, send this order to us on WhatsApp. We will confirm it and share a secure payment link.</p>
-        <p><a class="btn btn-wa" id="waLink" href="#" target="_blank" rel="noopener">Send order on WhatsApp</a></p>
-        <p style="font-size:.86rem;color:var(--muted)">Or call us on +91 80752 55088 with your order ID.</p>
-      </section>
     </div>
 
     <aside class="panel sum" aria-label="Order summary">
@@ -85,10 +79,10 @@
       </div>
       <p class="free" id="freeNote"></p>
       <label class="agree"><input type="checkbox" id="agree" form="coForm"><span>I agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions</a>, <a href="refund-policy.html" target="_blank">Refund &amp; Cancellation Policy</a> and <a href="shipping-policy.html" target="_blank">Shipping &amp; Delivery Policy</a>.</span></label>
-      <p class="formerr" id="formErr" hidden></p>
-      <button class="btn btn-primary pay" id="payBtn" type="submit" form="coForm">Pay securely with PhonePe</button>
+      <p class="formerr" id="formErr" role="alert" hidden></p>
+      <button class="btn btn-primary pay" id="payBtn" type="submit" form="coForm">Pay securely</button>
       <div class="methods" aria-label="Accepted payment methods"><span>UPI</span><span>Debit card</span><span>Credit card</span><span>Net banking</span></div>
-      <p class="secure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Payments are processed securely by PhonePe. We never see your card or UPI details.</p>
+      <p class="secure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Payments are processed securely by Razorpay. We never see your card or UPI details.</p>
     </aside>
   </div>
 </div>
@@ -123,7 +117,7 @@
     $('#tTot').textContent = SH.rupees(sub + del);
     var left = SH.FREE_DELIVERY_ABOVE - sub;
     $('#freeNote').textContent = left > 0 ? 'Add ' + SH.rupees(left) + ' more for free delivery.' : 'Free delivery applied.';
-    $('#payBtn').textContent = 'Pay ' + SH.rupees(sub + del) + ' securely with PhonePe';
+    $('#payBtn').textContent = 'Pay ' + SH.rupees(sub + del) + ' securely';
   }
 
   var msgs = {
@@ -176,30 +170,57 @@
     var ls = SH.lines(), sub = SH.subtotal(), del = SH.delivery(sub), id = orderId();
     var customer = { name: v('name'), phone: v('phone'), email: v('email'), addr1: v('addr1'), addr2: v('addr2'), city: v('city'), district: v('district'), pincode: v('pincode'), state: 'Kerala', landmark: v('landmark'), note: v('note') };
 
-    if (SH.PAY_ENDPOINT){
-      var btn = $('#payBtn'); btn.disabled = true; btn.textContent = 'Connecting to PhonePe…';
-      fetch(SH.PAY_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderId: id, items: ls.map(function(l){ return { id: l.id, size: l.size, qty: l.qty }; }), customer: customer }) })
-        .then(function(r){ return r.json(); })
-        .then(function(d){ if (d && d.redirectUrl) location.href = d.redirectUrl; else throw new Error(d && d.error || 'No payment link'); })
-        .catch(function(){ btn.disabled = false; render(); err.textContent = 'We could not connect to PhonePe. Please try again, or order on WhatsApp.'; err.hidden = false; });
-      return;
+    var items = ls.map(function(l){ return { id: l.id, size: l.size, qty: l.qty }; });
+    var btn = $('#payBtn');
+    function busy(on, label){ btn.disabled = on; btn.textContent = on ? label : 'Pay ' + SH.rupees(sub + del) + ' securely'; }
+    function fail(msg){ busy(false); err.textContent = msg; err.hidden = false; }
+    function post(path, data){
+      return fetch(SH.PAY_ENDPOINT + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+        .then(function(r){ return r.json().then(function(d){ if (!r.ok) throw new Error(d.error || 'Request failed'); return d; }); });
+    }
+    function loadRazorpay(){
+      return new Promise(function(ok, no){
+        if (window.Razorpay) return ok();
+        var sc = document.createElement('script'); sc.src = 'https://checkout.razorpay.com/v1/checkout.js';
+        sc.onload = ok; sc.onerror = function(){ no(new Error('Could not load the payment window. Check your internet connection and try again.')); };
+        document.head.appendChild(sc);
+      });
+    }
+    function finish(status, resp, o){
+      var rec = { status: status, orderId: id, paymentId: resp.razorpay_payment_id || '', total: o.total, subtotal: o.subtotal, delivery: o.delivery,
+        lines: ls.map(function(l){ return { name: l.name, size: l.size, qty: l.qty, total: l.total }; }),
+        name: customer.name, phone: customer.phone, address: [customer.addr1, customer.addr2, customer.city, customer.district, 'Kerala ' + customer.pincode].join(', '),
+        at: new Date().toISOString() };
+      try { localStorage.setItem('sh_last_order', JSON.stringify(rec)); } catch (x) {}
+      placed = true; SH.clear();
+      location.href = 'order-success.html?o=' + encodeURIComponent(id);
     }
 
-    var text = 'New order ' + id + '\n\n' + ls.map(function(l){ return '• ' + l.name + ' ' + l.size + ' × ' + l.qty + ' = ' + SH.rupees(l.total); }).join('\n') +
-      '\n\nSubtotal: ' + SH.rupees(sub) + '\nDelivery: ' + (del ? SH.rupees(del) : 'Free') + '\nTotal: ' + SH.rupees(sub + del) +
-      '\n\nName: ' + customer.name + '\nMobile: ' + customer.phone + (customer.email ? '\nEmail: ' + customer.email : '') +
-      '\nAddress: ' + [customer.addr1, customer.addr2, customer.city, customer.district, 'Kerala ' + customer.pincode].join(', ') +
-      (customer.landmark ? '\nLandmark: ' + customer.landmark : '') + (customer.note ? '\nNote: ' + customer.note : '');
-    $('#waLink').href = 'https://wa.me/' + SH.WHATSAPP + '?text=' + encodeURIComponent(text);
-    $('#oid').textContent = id;
-    placed = true;
-    $('#coForm').hidden = true;
-    $('#donePanel').hidden = false;
-    $('#payBtn').disabled = true;
-    $('#agree').disabled = true;
-    $('#donePanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    $('#waLink').addEventListener('click', function(){ setTimeout(SH.clear, 400); }, { once: true });
+    busy(true, 'Starting secure payment…');
+    Promise.all([post('/razorpay/order', { orderId: id, items: items, customer: customer }), loadRazorpay()])
+      .then(function(res){
+        var o = res[0];
+        var rzp = new Razorpay({
+          key: o.keyId, amount: o.amount, currency: o.currency, order_id: o.razorpayOrderId,
+          name: 'South Harvest', description: 'Order ' + id, image: 'https://southharvest.in/icon-512.png',
+          prefill: { name: customer.name, email: customer.email, contact: '+91' + customer.phone },
+          notes: { site_order_id: id }, theme: { color: '#1F4227' },
+          handler: function(resp){
+            busy(true, 'Confirming your payment…');
+            post('/razorpay/verify', resp)
+              .then(function(v){ finish(v.ok ? 'paid' : 'check', resp, o); })
+              .catch(function(){ finish('check', resp, o); });
+          },
+          modal: { ondismiss: function(){ fail('Payment was not completed. Your cart is saved, so you can try again.'); }, confirm_close: true }
+        });
+        rzp.on('payment.failed', function(r){
+          var d = r && r.error && r.error.description ? String(r.error.description).replace(/[.\s]+$/, '') : '';
+          fail('Payment failed' + (d ? ': ' + d : '') + '. Please try again or choose another method. If money was deducted, your bank will reverse it automatically.');
+        });
+        busy(true, 'Waiting for payment…');
+        rzp.open();
+      })
+      .catch(function(e){ fail(e.message && e.message !== 'Failed to fetch' ? e.message : 'We could not reach the payment server. Please try again in a minute.'); });
   });
 
   document.addEventListener('sh:cart', render);

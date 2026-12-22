@@ -107,3 +107,20 @@ footer p{margin:0}
 .done p{margin:8px 0}
 .formerr{color:var(--bad);font-size:.88rem;margin:0 0 10px}
 @media (max-width:900px){.co{grid-template-columns:1fr}.sum{position:static}}
+
+/* Order confirmed */
+.ok{max-width:720px;margin:0 auto;padding-block:48px 0}
+.ok .tick{width:64px;height:64px;border-radius:50%;background:var(--forest);color:#fff;display:grid;place-items:center;margin-bottom:18px}
+.ok .tick svg{width:32px;height:32px}
+.ok .tick.wait{background:var(--gold)}
+.ok h1{font-size:clamp(2.1rem,5vw,3rem);margin-bottom:8px}
+.ok .lead{color:var(--muted);margin:0 0 24px;font-size:1.05rem}
+.ok .ids{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.ok .ids div{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.ok .ids span{display:block;font-size:.74rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ok .ids b{font-family:var(--display);font-size:1.2rem;color:var(--brown);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.ok .next{margin:20px 0 0;padding-left:1.2em}
+.ok .next li{margin:6px 0}
+.ok .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn-ghost{border:1.5px solid var(--forest);color:var(--forest);background:none}
+@media (max-width:520px){.ok .ids{grid-template-columns:1fr}}

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Order Confirmed | South Harvest</title>
+<meta name="claude:search" content="Your South Harvest order confirmation. Part of the South Harvest online shop by Bharath Innovate.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Your South Harvest order confirmation.">
+<meta name="theme-color" content="#1F4227">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="ok-page">
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="index.html" aria-label="South Harvest home"><img src="logo.webp" alt="South Harvest" width="74" height="48"></a>
+    <span class="crumb">Order confirmed</span>
+    <a class="back" href="index.html#products">← Back to shop</a>
+  </div>
+</header>
+<main>
+<div class="wrap ok" id="ok">
+  <div class="tick" id="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+  <h1 id="okTitle">Thank you for your order</h1>
+  <p class="lead" id="okLead">If you have paid, your order is with us. For any question, message us on WhatsApp at +91 80752 55088.</p>
+  <div id="okDetail" hidden>
+    <div class="ids"><div><span>Order ID</span><b id="okOid"></b></div><div><span>Payment ID</span><b id="okPid"></b></div></div>
+    <section class="panel">
+      <h2>Order summary</h2>
+      <div id="okLines" class="sum"></div>
+      <div class="totals"><div><span>Subtotal</span><span id="okSub"></span></div><div><span>Delivery</span><span id="okDel"></span></div><div class="grand"><span>Total paid</span><span id="okTot"></span></div></div>
+      <p style="margin:0;color:var(--muted);font-size:.92rem"><b style="color:var(--ink)">Deliver to:</b> <span id="okAddr"></span></p>
+    </section>
+  </div>
+  <h2 style="font-size:1.25rem;margin-top:32px">What happens next</h2>
+  <ul class="next">
+    <li>We pack your order and dispatch it within 1 to 2 working days.</li>
+    <li>We send delivery details to your mobile number on WhatsApp or SMS.</li>
+    <li>Wayanad orders usually arrive in 1 to 3 working days, the rest of Kerala in 3 to 6.</li>
+  </ul>
+  <p style="color:var(--muted);font-size:.92rem">Please keep your order ID for any questions. See our <a href="refund-policy.html">Refund &amp; Cancellation Policy</a> if something is wrong with your order.</p>
+  <div class="acts"><a class="btn btn-primary" href="index.html#products">Continue shopping</a><a class="btn btn-ghost" href="https://wa.me/918075255088" target="_blank" rel="noopener">Message us on WhatsApp</a></div>
+</div>
+</main>
+<footer>
+  <div class="wrap">
+    <nav class="legal" aria-label="Policies">
+      <a href="privacy-policy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a><a href="refund-policy.html">Refund &amp; Cancellation</a><a href="shipping-policy.html">Shipping &amp; Delivery</a><a href="contact.html">Contact us</a>
+    </nav>
+    <p>© 2026 South Harvest™ · A brand of Bharath Innovate · 373/A Pariyaram, Kalpetta, Wayanad, Kerala 673122 · +91 80752 55088 · info@southharvest.in</p>
+  </div>
+</footer>
+<script src="shop.js"></script>
+<script>
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var want = new URLSearchParams(location.search).get('o'), o = null;
+  try { o = JSON.parse(localStorage.getItem('sh_last_order') || 'null'); } catch (e) {}
+  if (!o || (want && o.orderId !== want)) return;
+  $('#okDetail').hidden = false;
+  if (o.status === 'paid') {
+    $('#okTitle').textContent = 'Order confirmed';
+    $('#okLead').textContent = 'Thank you, ' + o.name.split(' ')[0] + '. We have received your payment and your order is confirmed.';
+  } else {
+    $('#tick').classList.add('wait');
+    $('#okTitle').textContent = 'Payment received';
+    $('#okLead').textContent = 'Thank you, ' + o.name.split(' ')[0] + '. We are confirming your payment with the bank and will message you shortly. You do not need to pay again.';
+  }
+  $('#okOid').textContent = o.orderId;
+  $('#okPid').textContent = o.paymentId || '—';
+  $('#okLines').innerHTML = o.lines.map(function(l){ return '<div class="line" style="grid-template-columns:minmax(0,1fr) auto"><div><b>' + esc(l.name) + '</b><small>' + esc(l.size) + ' × ' + (l.qty|0) + '</small></div><span class="amt">' + SH.rupees(l.total) + '</span></div>'; }).join('');
+  $('#okSub').textContent = SH.rupees(o.subtotal);
+  $('#okDel').textContent = o.delivery ? SH.rupees(o.delivery) : 'Free';
+  $('#okTot').textContent = SH.rupees(o.total);
+  $('#okAddr').textContent = o.address;
+})();
+</script>
+</body>
+</html>

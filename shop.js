@@ -1,25 +1,27 @@
 /* South Harvest shop: product prices, cart and checkout helpers.
+   Spices and pickles = Devon MRP (price list wef 10-09-2026) minus Rs 5; coffee, tea and oats set by South Harvest. A product with sizes: [] shows as
+   'coming soon' and cannot be added to the cart.
    ─────────────────────────────────────────────────────────────
    EDIT PRICES HERE. Each product lists the pack sizes sold online and
    the MRP (₹, inclusive of all taxes) for each size.
    Delivery: DELIVERY_FEE per order, free when the subtotal reaches FREE_DELIVERY_ABOVE.
-   PAY_ENDPOINT: leave '' until PhonePe production credentials are set up;
-   while empty, checkout sends the order on WhatsApp instead. */
+   PAY_ENDPOINT: the payment server (Cloudflare Worker). Its price list must
+   match the prices here: change both together. */
 (function () {
   var CATALOG = [
-    { id: 'chilli',    name: 'Chilli Powder',    group: 'Spices',  color: '#B3261E', sizes: [['100 g', 45], ['250 g', 105]] },
-    { id: 'coriander', name: 'Coriander Powder', group: 'Spices',  color: '#4E7A2C', sizes: [['100 g', 35], ['250 g', 80]] },
-    { id: 'turmeric',  name: 'Turmeric Powder',  group: 'Spices',  color: '#C99A1E', sizes: [['100 g', 40], ['250 g', 95]] },
-    { id: 'coffee',    name: 'Coffee Powder',    group: 'Coffee & tea', color: '#9A6A35', sizes: [['300 g', 240]] },
-    { id: 'tea',       name: 'Tea Powder',       group: 'Coffee & tea', color: '#5A8F2E', sizes: [['300 g', 150]] },
-    { id: 'dates',     name: 'Dates Pickle',     group: 'Pickles', color: '#8A4A22', sizes: [['400 g', 150]] },
-    { id: 'lime',      name: 'Lime Pickle',      group: 'Pickles', color: '#C8B31F', sizes: [['400 g', 120]] },
-    { id: 'mango',     name: 'Cut Mango Pickle', group: 'Pickles', color: '#5E9A3A', sizes: [['400 g', 120]] },
-    { id: 'oats',      name: 'Oat Flakes',       group: 'Cereals', color: '#A8794A', sizes: [['500 g', 180]] }
+    { id: 'chilli',    name: 'Chilli Powder',    group: 'Spices',  color: '#B3261E', sizes: [['100 g', 35], ['250 g', 94], ['500 g', 192], ['1 kg', 387]] },
+    { id: 'coriander', name: 'Coriander Powder', group: 'Spices',  color: '#4E7A2C', sizes: [['100 g', 32], ['250 g', 86.5], ['500 g', 177], ['1 kg', 357]] },
+    { id: 'turmeric',  name: 'Turmeric Powder',  group: 'Spices',  color: '#C99A1E', sizes: [['100 g', 35], ['250 g', 95], ['1 kg', 385]] },
+    { id: 'coffee',    name: 'Coffee Powder',    group: 'Coffee & tea', color: '#9A6A35', sizes: [['300 g', 590]] },
+    { id: 'tea',       name: 'Tea Powder',       group: 'Coffee & tea', color: '#5A8F2E', sizes: [['300 g', 245]] },
+    { id: 'dates',     name: 'Dates Pickle',     group: 'Pickles', color: '#8A4A22', sizes: [['300 g', 115]] },
+    { id: 'lime',      name: 'Lime Pickle',      group: 'Pickles', color: '#C8B31F', sizes: [['300 g', 72]] },
+    { id: 'mango',     name: 'Cut Mango Pickle', group: 'Pickles', color: '#5E9A3A', sizes: [['300 g', 75]] },
+    { id: 'oats',      name: 'Oat Flakes',       group: 'Cereals', color: '#A8794A', sizes: [['Jar', 195]] }
   ];
   var DELIVERY_FEE = 50;
   var FREE_DELIVERY_ABOVE = 499;
-  var PAY_ENDPOINT = '';
+  var PAY_ENDPOINT = 'https://api.southharvest.in';
   var WHATSAPP = '918075255088';
 
   var KEY = 'sh_cart_v1', memory = {};
@@ -57,7 +59,7 @@
     var c = read(); if (q < 1) delete c[k]; else c[k] = Math.min(99, q); write(c);
   }
   function clear() { write({}); }
-  function rupees(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+  function rupees(n) { n = Math.round(Number(n) * 100) / 100; return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
 
   window.SH = {
     CATALOG: CATALOG, DELIVERY_FEE: DELIVERY_FEE, FREE_DELIVERY_ABOVE: FREE_DELIVERY_ABOVE,
