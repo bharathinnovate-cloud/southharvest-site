@@ -670,7 +670,8 @@ footer .legal a:hover{color:#fff;text-decoration:underline}
       var shot = p.image ? '<img src="' + esc(p.image) + '" alt="South Harvest ' + esc(p.name) + '" loading="lazy" referrerpolicy="no-referrer">'
         : '<span style="font-family:var(--display);font-size:4rem;color:#fff;opacity:.85">' + esc(p.name.charAt(0)) + '</span>';
       return '<article class="card" style="--c:' + esc(p.color) + '"><div class="shot">' + shot + '</div>' +
-        '<span class="tag"><i></i>' + esc(p.group || 'South Harvest') + '</span><h3>' + esc(p.name) + '</h3>' +
+        '<span class="tag"><i></i>' + esc(p.tag || p.group || 'South Harvest') + '</span><h3>' + esc(p.name) + '</h3>' +
+        (p.langs ? '<div class="langs">' + esc(p.langs) + '</div>' : '') + (p.desc ? '<p>' + esc(p.desc) + '</p>' : '') +
         '<div class="buy" data-id="' + esc(p.id) + '"></div></article>';
     }).join('');
   }

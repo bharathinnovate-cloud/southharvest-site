@@ -47,6 +47,9 @@
         list.push(p);
       }
       if (!p.image && r.image) p.image = r.image;
+      if (!p.tag && r.tag) p.tag = r.tag;
+      if (!p.langs && r.langs) p.langs = r.langs;
+      if (!p.desc && r.desc) p.desc = r.desc;
       p.sizes.push([r.pack, r.price, r.id, r.stock == null ? null : r.stock]);
     });
     return list;
