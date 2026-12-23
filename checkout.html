@@ -170,13 +170,15 @@
     var ls = SH.lines(), sub = SH.subtotal(), del = SH.delivery(sub), id = orderId();
     var customer = { name: v('name'), phone: v('phone'), email: v('email'), addr1: v('addr1'), addr2: v('addr2'), city: v('city'), district: v('district'), pincode: v('pincode'), state: 'Kerala', landmark: v('landmark'), note: v('note') };
 
-    var items = ls.map(function(l){ return { id: l.id, size: l.size, qty: l.qty }; });
+    var items = ls.map(function(l){ return { id: l.rowId, qty: l.qty }; });
+    var addr = [customer.addr1, customer.addr2].filter(Boolean).join(', ') + (customer.landmark ? ', near ' + customer.landmark : '') + (customer.note ? ' | Note: ' + customer.note : '');
+    var payload = { items: items, customer: { name: customer.name, phone: customer.phone, email: customer.email, address: addr, city: customer.city + ', ' + customer.district, state: 'Kerala', pincode: customer.pincode } };
     var btn = $('#payBtn');
     function busy(on, label){ btn.disabled = on; btn.textContent = on ? label : 'Pay ' + SH.rupees(sub + del) + ' securely'; }
     function fail(msg){ busy(false); err.textContent = msg; err.hidden = false; }
     function post(path, data){
       return fetch(SH.PAY_ENDPOINT + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
-        .then(function(r){ return r.json().then(function(d){ if (!r.ok) throw new Error(d.error || 'Request failed'); return d; }); });
+        .then(function(r){ return r.json().then(function(d){ if (!r.ok){ var x = new Error(d.error || 'Request failed'); x.status = r.status; throw x; } return d; }); });
     }
     function loadRazorpay(){
       return new Promise(function(ok, no){
@@ -197,9 +199,17 @@
     }
 
     busy(true, 'Starting secure payment…');
-    Promise.all([post('/razorpay/order', { orderId: id, items: items, customer: customer }), loadRazorpay()])
+    var ready = SH.LIVE ? Promise.resolve(true) : SH.refresh(true);
+    ready.then(function(live){
+        if (!live) throw new Error('We could not load the latest prices. Please check your internet connection and try again.');
+        ls = SH.lines();
+        if (!ls.length) throw new Error('Some items in your cart are no longer available. Please go back and check your cart.');
+        payload.items = ls.map(function(l){ return { id: l.rowId, qty: l.qty }; });
+        return Promise.all([post('/create-order', payload), loadRazorpay()]);
+      })
       .then(function(res){
-        var o = res[0];
+        var r0 = res[0], sm = r0.summary || {};
+        var o = { keyId: r0.key_id, amount: r0.amount, currency: r0.currency, razorpayOrderId: r0.order_id, total: sm.total, subtotal: sm.subtotal, delivery: sm.delivery };
         var rzp = new Razorpay({
           key: o.keyId, amount: o.amount, currency: o.currency, order_id: o.razorpayOrderId,
           name: 'South Harvest', description: 'Order ' + id, image: 'https://southharvest.in/icon-512.png',
@@ -207,7 +217,7 @@
           notes: { site_order_id: id }, theme: { color: '#1F4227' },
           handler: function(resp){
             busy(true, 'Confirming your payment…');
-            post('/razorpay/verify', resp)
+            post('/verify', resp)
               .then(function(v){ finish(v.ok ? 'paid' : 'check', resp, o); })
               .catch(function(){ finish('check', resp, o); });
           },
@@ -220,7 +230,10 @@
         busy(true, 'Waiting for payment…');
         rzp.open();
       })
-      .catch(function(e){ fail(e.message && e.message !== 'Failed to fetch' ? e.message : 'We could not reach the payment server. Please try again in a minute.'); });
+      .catch(function(e){
+        if (e && e.status === 409) SH.refresh(true);
+        fail(e.message && e.message !== 'Failed to fetch' ? e.message : 'We could not reach the payment server. Please try again in a minute.');
+      });
   });
 
   document.addEventListener('sh:cart', render);

@@ -300,6 +300,7 @@ footer .legal a:hover{color:#fff;text-decoration:underline}
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
 }
+.buy .add:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.6)}
 </style>
 
 <header class="nav" id="nav">
@@ -463,6 +464,10 @@ footer .legal a:hover{color:#fff;text-decoration:underline}
           <div class="buy" data-id="oats"></div>
         </div>
       </article>
+    </div>
+    <div id="moreWrap" hidden>
+      <div class="subhead"><span class="eyebrow">More from South Harvest</span><span class="rule"></span></div>
+      <div class="grid3" id="moreGrid"></div>
     </div>
   </div>
 </section>
@@ -656,30 +661,64 @@ footer .legal a:hover{color:#fff;text-decoration:underline}
   var bag = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>';
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 
-  // Buy rows on product cards
-  document.querySelectorAll('.buy[data-id]').forEach(function(el){
-    var p = SH.product(el.dataset.id); if (!p) return;
-    if (!p.sizes.length){
-      el.innerHTML = '<div class="price"><span class="amt" style="font-size:1.15rem">Coming soon online</span><small>Order on WhatsApp for now</small></div>' +
-        '<a class="add" href="https://wa.me/' + SH.WHATSAPP + '?text=' + encodeURIComponent('Hi, I would like to order South Harvest ' + p.name + '.') + '" target="_blank" rel="noopener" style="text-decoration:none">Ask on WhatsApp</a>';
-      return;
-    }
-    var sel = p.sizes.length > 1
-      ? '<select aria-label="Pack size for ' + esc(p.name) + '">' + p.sizes.map(function(s){ return '<option value="' + esc(s[0]) + '">' + esc(s[0]) + '</option>'; }).join('') + '</select>'
-      : '<span class="size">' + esc(p.sizes[0][0]) + '</span>';
-    el.innerHTML = '<div class="price"><span class="amt">' + SH.rupees(p.sizes[0][1]) + '</span><small>MRP incl. taxes</small></div>' + sel +
-      '<button class="add" type="button">' + bag + 'Add to cart</button>';
-    var s = el.querySelector('select'), amt = el.querySelector('.amt'), btn = el.querySelector('.add');
-    function size(){ return s ? s.value : p.sizes[0][0]; }
-    if (s) s.addEventListener('change', function(){ amt.textContent = SH.rupees(SH.priceOf(p.id, size())); });
-    btn.addEventListener('click', function(){
-      SH.add(p.id, size(), 1);
-      btn.classList.add('done'); btn.lastChild.textContent = 'Added';
-      setTimeout(function(){ btn.classList.remove('done'); btn.lastChild.textContent = 'Add to cart'; }, 1400);
-      toast(p.name + ' (' + size() + ') added to cart');
-      var cb = $('#cartBtn'); cb.classList.remove('bump'); void cb.offsetWidth; cb.classList.add('bump');
+  // Extra products added in the Sheet that have no designed card yet
+  function renderExtras(){
+    var wrap = $('#moreWrap'), grid = $('#moreGrid'); if (!wrap || !grid) return;
+    var list = SH.extras();
+    wrap.hidden = !list.length;
+    grid.innerHTML = list.map(function(p){
+      var shot = p.image ? '<img src="' + esc(p.image) + '" alt="South Harvest ' + esc(p.name) + '" loading="lazy" referrerpolicy="no-referrer">'
+        : '<span style="font-family:var(--display);font-size:4rem;color:#fff;opacity:.85">' + esc(p.name.charAt(0)) + '</span>';
+      return '<article class="card" style="--c:' + esc(p.color) + '"><div class="shot">' + shot + '</div>' +
+        '<span class="tag"><i></i>' + esc(p.group || 'South Harvest') + '</span><h3>' + esc(p.name) + '</h3>' +
+        '<div class="buy" data-id="' + esc(p.id) + '"></div></article>';
+    }).join('');
+  }
+
+  // Buy rows on product cards (prices, pack sizes and stock come from the Google Sheet)
+  function inStock(p, size){ var st = SH.stockOf(p.id, size); return st == null || st > 0; }
+  function stockNote(p, size){ var st = SH.stockOf(p.id, size); return st === 0 ? 'Out of stock' : (st != null && st <= 5 ? 'Only ' + st + ' left' : 'MRP incl. taxes'); }
+  function renderBuy(){
+    renderExtras();
+    document.querySelectorAll('.buy[data-id]').forEach(function(el){
+      var p = SH.product(el.dataset.id);
+      if (!p || !p.sizes.length){
+        var nm = p ? p.name : (el.closest('.card') && el.closest('.card').querySelector('h3') ? el.closest('.card').querySelector('h3').textContent : 'this product');
+        el.innerHTML = '<div class="price"><span class="amt" style="font-size:1.15rem">Coming soon online</span><small>Order on WhatsApp for now</small></div>' +
+          '<a class="add" href="https://wa.me/' + SH.WHATSAPP + '?text=' + encodeURIComponent('Hi, I would like to order South Harvest ' + nm + '.') + '" target="_blank" rel="noopener" style="text-decoration:none">Ask on WhatsApp</a>';
+        return;
+      }
+      var prev = el.querySelector('select') ? el.querySelector('select').value : null;
+      var first = p.sizes.filter(function(s){ return inStock(p, s[0]); })[0] || p.sizes[0];
+      var sel = p.sizes.length > 1
+        ? '<select aria-label="Pack size for ' + esc(p.name) + '">' + p.sizes.map(function(s){ return '<option value="' + esc(s[0]) + '">' + esc(s[0]) + (inStock(p, s[0]) ? '' : ' (out of stock)') + '</option>'; }).join('') + '</select>'
+        : '<span class="size">' + esc(p.sizes[0][0]) + '</span>';
+      el.innerHTML = '<div class="price"><span class="amt"></span><small></small></div>' + sel +
+        '<button class="add" type="button">' + bag + '<span>Add to cart</span></button>';
+      var s = el.querySelector('select'), amt = el.querySelector('.amt'), note = el.querySelector('.price small'), btn = el.querySelector('.add');
+      if (s){ s.value = prev && SH.priceOf(p.id, prev) != null ? prev : first[0]; }
+      function size(){ return s ? s.value : p.sizes[0][0]; }
+      function show(){
+        amt.textContent = SH.rupees(SH.priceOf(p.id, size()));
+        note.textContent = stockNote(p, size());
+        var ok = inStock(p, size());
+        btn.disabled = !ok; btn.lastChild.textContent = ok ? 'Add to cart' : 'Out of stock';
+      }
+      show();
+      if (s) s.addEventListener('change', show);
+      btn.addEventListener('click', function(){
+        var r = SH.add(p.id, size(), 1);
+        if (r === 0){ toast('Sorry, ' + p.name + ' (' + size() + ') is out of stock'); show(); return; }
+        if (r > 0){ toast('Only ' + r + ' of ' + p.name + ' (' + size() + ') available'); return; }
+        btn.classList.add('done'); btn.lastChild.textContent = 'Added';
+        setTimeout(function(){ btn.classList.remove('done'); show(); }, 1400);
+        toast(p.name + ' (' + size() + ') added to cart');
+        var cb = $('#cartBtn'); cb.classList.remove('bump'); void cb.offsetWidth; cb.classList.add('bump');
+      });
     });
-  });
+  }
+  renderBuy();
+  document.addEventListener('sh:catalog', renderBuy);
 
   // Toast
   var tt; function toast(m){ var t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(function(){ t.classList.remove('on'); }, 2200); }
