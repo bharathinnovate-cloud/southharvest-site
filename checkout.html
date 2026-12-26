@@ -36,7 +36,7 @@
   <div id="checkout" class="co" hidden>
     <div>
       <h1>Checkout</h1>
-      <p class="sub">We deliver across Kerala. Fields marked with an asterisk are required.</p>
+      <p class="sub">We deliver across India. Fields marked with an asterisk are required.</p>
 
       <form id="coForm" novalidate>
         <section class="panel">
@@ -54,13 +54,9 @@
             <div class="f full"><label for="addr1">House name / number, building *</label><input id="addr1" name="addr1" autocomplete="address-line1" required maxlength="120"><span class="err"></span></div>
             <div class="f full"><label for="addr2">Street, area or post office *</label><input id="addr2" name="addr2" autocomplete="address-line2" required maxlength="120"><span class="err"></span></div>
             <div class="f"><label for="city">Town / city *</label><input id="city" name="city" autocomplete="address-level2" required maxlength="60"><span class="err"></span></div>
-            <div class="f"><label for="district">District *</label>
-              <select id="district" name="district" required>
-                <option value="">Select district</option>
-                <option>Wayanad</option><option>Kozhikode</option><option>Kannur</option><option>Kasaragod</option><option>Malappuram</option><option>Palakkad</option><option>Thrissur</option><option>Ernakulam</option><option>Idukki</option><option>Kottayam</option><option>Alappuzha</option><option>Pathanamthitta</option><option>Kollam</option><option>Thiruvananthapuram</option>
-              </select><span class="err"></span></div>
-            <div class="f"><label for="pincode">Pincode *</label><input id="pincode" name="pincode" inputmode="numeric" autocomplete="postal-code" required pattern="6[7-9][0-9]{4}" maxlength="6" placeholder="6 digits"><span class="err"></span></div>
-            <div class="f"><label for="state">State</label><input id="state" name="state" value="Kerala" readonly></div>
+            <div class="f"><label for="district">District *</label><input id="district" name="district" autocomplete="address-level3" required maxlength="60"><span class="err"></span></div>
+            <div class="f"><label for="pincode">Pincode *</label><input id="pincode" name="pincode" inputmode="numeric" autocomplete="postal-code" required pattern="[1-9][0-9]{5}" maxlength="6" placeholder="6 digits"><span class="err"></span></div>
+            <div class="f"><label for="state">State *</label><select id="state" name="state" autocomplete="address-level1" required><option value="">Select state</option><option>Andaman and Nicobar Islands</option><option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chandigarh</option><option>Chhattisgarh</option><option>Dadra and Nagar Haveli and Daman and Diu</option><option>Delhi</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jammu and Kashmir</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Ladakh</option><option>Lakshadweep</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Puducherry</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option></select><span class="err"></span></div>
             <div class="f full"><label for="landmark">Landmark <span>(optional)</span></label><input id="landmark" name="landmark" maxlength="100"></div>
             <div class="f full"><label for="note">Note for us <span>(optional)</span></label><textarea id="note" name="note" maxlength="300"></textarea></div>
           </div>
@@ -127,8 +123,9 @@
     addr1: 'Enter your house name or number.',
     addr2: 'Enter your street, area or post office.',
     city: 'Enter your town or city.',
-    district: 'Select your district.',
-    pincode: 'Enter a valid 6-digit Kerala pincode.'
+    district: 'Enter your district.',
+    pincode: 'Enter a valid 6-digit pincode.',
+    state: 'Select your state.'
   };
   function check(el){
     if (!msgs[el.id]) return true;
@@ -168,11 +165,11 @@
 
     var v = function(id){ return $('#' + id).value.trim(); };
     var ls = SH.lines(), sub = SH.subtotal(), del = SH.delivery(sub), id = orderId();
-    var customer = { name: v('name'), phone: v('phone'), email: v('email'), addr1: v('addr1'), addr2: v('addr2'), city: v('city'), district: v('district'), pincode: v('pincode'), state: 'Kerala', landmark: v('landmark'), note: v('note') };
+    var customer = { name: v('name'), phone: v('phone'), email: v('email'), addr1: v('addr1'), addr2: v('addr2'), city: v('city'), district: v('district'), pincode: v('pincode'), state: v('state'), landmark: v('landmark'), note: v('note') };
 
     var items = ls.map(function(l){ return { id: l.rowId, qty: l.qty }; });
     var addr = [customer.addr1, customer.addr2].filter(Boolean).join(', ') + (customer.landmark ? ', near ' + customer.landmark : '') + (customer.note ? ' | Note: ' + customer.note : '');
-    var payload = { items: items, customer: { name: customer.name, phone: customer.phone, email: customer.email, address: addr, city: customer.city + ', ' + customer.district, state: 'Kerala', pincode: customer.pincode } };
+    var payload = { items: items, customer: { name: customer.name, phone: customer.phone, email: customer.email, address: addr, city: customer.city + ', ' + customer.district + ', ' + customer.state, state: customer.state, pincode: customer.pincode } };
     var btn = $('#payBtn');
     function busy(on, label){ btn.disabled = on; btn.textContent = on ? label : 'Pay ' + SH.rupees(sub + del) + ' securely'; }
     function fail(msg){ busy(false); err.textContent = msg; err.hidden = false; }
@@ -191,7 +188,7 @@
     function finish(status, resp, o){
       var rec = { status: status, orderId: id, paymentId: resp.razorpay_payment_id || '', total: o.total, subtotal: o.subtotal, delivery: o.delivery,
         lines: ls.map(function(l){ return { name: l.name, size: l.size, qty: l.qty, total: l.total }; }),
-        name: customer.name, phone: customer.phone, address: [customer.addr1, customer.addr2, customer.city, customer.district, 'Kerala ' + customer.pincode].join(', '),
+        name: customer.name, phone: customer.phone, address: [customer.addr1, customer.addr2, customer.city, customer.district, customer.state + ' ' + customer.pincode].join(', '),
         at: new Date().toISOString() };
       try { localStorage.setItem('sh_last_order', JSON.stringify(rec)); } catch (x) {}
       placed = true; SH.clear();
